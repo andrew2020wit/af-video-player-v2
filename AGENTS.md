@@ -23,6 +23,7 @@ AF Video Player — a desktop video player for watching movies with subtitles, a
   `App`), `SubtitleListModel`, QML in `src/app/qml`. QML/JavaScript holds presentation logic only.
 - `tests` — Qt Test unit tests (one executable per area), sample files in `tests/data`.
 - `scripts` — fetching Windows dependencies, packaging; `.github/workflows` — CI and releases.
+- `third-party` — the libmpv build for Windows; the comment in `scripts/fetch-deps-windows.ps1` says how to update it.
 - UI strings are English, wrapped in `qsTr()` (SPEC P-13).
 
 ## Build and test

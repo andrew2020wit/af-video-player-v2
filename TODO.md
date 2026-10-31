@@ -41,20 +41,6 @@ Done but not verified.
 ## 2. Build and release
 
 - [ ] Publish release 1.0 with three archives (P-10, I-51).
-- [ ] Make the Windows dependencies of `scripts/fetch-deps-windows.ps1` durable: the upstream projects delete old
-  builds, and a pinned URL that is gone fails the Windows jobs of CI and of the release workflow. Done the same way in
-  [Simple Video Cutter](https://github.com/andrew2020wit/simple-video-cutter) (its `scripts/fetch-deps-windows.ps1`).
-  - **FFmpeg, urgent:** the pinned build returned 404 on 2026-10-31, so the next Windows job fails. FFmpeg-Builds
-    deletes daily builds after about two weeks and keeps the last build of each month for years: pin a month-end
-    build, for example `autobuild-2026-09-30-13-08/ffmpeg-n8.1.3-9-g29e619e767-win64-lgpl-shared-8.1.zip`, SHA-256
-    `3e47bda1607740550141e37c0e49d1e5182b34699f15adfd137ee266d346811a` (the checksum comes from `checksums.sha256` of
-    that release).
-  - **libmpv:** mpv-winbuild-cmake keeps builds for about six weeks, so the pinned `20261014` build disappears around
-    the end of November, and it has no long-lived builds. Store the archive in the repository:
-    `third-party/mpv-dev-x86_64-20261014-git-ec38361c56.7z` (31.5 MB, it is already in `deps/downloads`). Make the
-    script take it from there instead of downloading it, add `third-party/** binary` to `.gitattributes`, name the mpv
-    commit of the build (`ec38361c56`) in `THIRD-PARTY.md`.
-  - Check: run the script, then the build and `ctest`.
 
 ## 3. Approved requirements (P2, P3)
 
