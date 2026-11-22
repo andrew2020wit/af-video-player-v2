@@ -35,9 +35,6 @@ Done but not verified.
   the player usable meanwhile.
 - [ ] Manually (0.1.37): chapter headings in the subtitle list (I-89) on a file with chapters: their places
   between the cues, chapters after the last cue at the end, a click going to the chapter start.
-- [ ] Manually (0.9.2): the stop point in the subtitle list (I-90): the dot on hover only for cues after the
-  current one, the pause at the cue start with the cue at the top of the list, a click on the set dot, a seek
-  past it removing it without a pause.
 - [ ] Seeking repeats while `←`/`→` are held (I-33): there is no separate code, it should work through key
   auto-repeat.
 
