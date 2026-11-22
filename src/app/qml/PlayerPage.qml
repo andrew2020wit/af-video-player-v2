@@ -355,6 +355,7 @@ Item {
         onNextVideoRequested: page.openNextVideo()
         onSettingsRequested: page.settingsRequested()
         onCloseRequested: page.closeList()
+        onStopPointReached: page.openList()
     }
 
     ControlBar {

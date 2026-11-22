@@ -180,6 +180,10 @@ double MpvObject::position() const {
     return m_position;
 }
 
+bool MpvObject::seeking() const {
+    return m_seeking;
+}
+
 double MpvObject::duration() const {
     return m_duration;
 }
@@ -296,8 +300,28 @@ void MpvObject::processEvents() {
             emit fileLoaded();
 
             break;
+        case MPV_EVENT_SEEK:
+            setSeeking(true);
+
+            break;
+        case MPV_EVENT_PLAYBACK_RESTART: {
+            // The position after the seek, while the change still counts as the seek: mpv may report it after this
+            // event, and then it would look like a playback step (I-90).
+            double position = 0;
+
+            if (m_seeking && mpv_get_property(m_handle.get(), "time-pos", MPV_FORMAT_DOUBLE, &position) >= 0 &&
+                position != m_position) {
+                m_position = position;
+                emit positionChanged();
+            }
+
+            setSeeking(false);
+
+            break;
+        }
         case MPV_EVENT_END_FILE: {
             const auto *endFile = static_cast<mpv_event_end_file *>(event->data);
+            setSeeking(false);
 
             if (endFile->reason == MPV_END_FILE_REASON_ERROR) {
                 emit loadFailed(QString::fromUtf8(mpv_error_string(endFile->error)));
@@ -347,6 +371,13 @@ void MpvObject::handlePropertyChange(const char *name, int format, void *data) {
     } else if (std::strcmp(name, "chapter") == 0) {
         m_chapterIndex = hasValue ? int(*static_cast<int64_t *>(data)) : -1;
         emit chapterIndexChanged();
+    }
+}
+
+void MpvObject::setSeeking(bool seeking) {
+    if (seeking != m_seeking) {
+        m_seeking = seeking;
+        emit seekingChanged();
     }
 }
 

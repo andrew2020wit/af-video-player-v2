@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// A row of the subtitle list (F-43): secondary text, start time, main text, translation button on hover.
+// A row of the subtitle list (F-43): secondary text, start time, stop point, main text, translation button on hover.
 Item {
     id: row
 
@@ -16,11 +16,15 @@ Item {
     property bool isCurrent: false
     property bool isPrevious: false
     property bool isMarked: false
+    // The stop point (I-90) can be set on this cue (it is after the current one) / is set on it.
+    property bool canStop: false
+    property bool isStopPoint: false
     // Chapters that start after the previous cue and not later than this one (I-89): [{label, time}].
     property var chapters: []
 
     signal timeClicked()
     signal markToggled()
+    signal stopPointClicked()
     signal chapterClicked(real seconds)
 
     // Cue text: a click looks up the word under the cursor, a drag selects text and looks up the selection (I-59).
@@ -144,6 +148,8 @@ Item {
             }
 
             Label {
+                id: timeLabel
+
                 Layout.alignment: Qt.AlignTop
                 Layout.topMargin: 6
                 Layout.preferredWidth: 72
@@ -161,6 +167,38 @@ Item {
                     cursorShape: Qt.PointingHandCursor
 
                     onClicked: row.timeClicked()
+                }
+            }
+
+            // The stop point (I-90): the column is kept on every row so that the texts line up; only cues after the
+            // current one show the icon - a pale red dot on hover, a solid one when it is set.
+            Item {
+                Layout.fillHeight: true
+                Layout.preferredWidth: 16
+
+                ToolTip.visible: stopMouseArea.containsMouse
+                ToolTip.text: row.isStopPoint ? qsTr("Remove the stop point") : qsTr("Play and pause here")
+
+                MouseArea {
+                    id: stopMouseArea
+
+                    anchors.fill: parent
+                    enabled: row.canStop
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+
+                    onClicked: row.stopPointClicked()
+                }
+
+                // Centred on the line of the time.
+                Rectangle {
+                    x: (parent.width - width) / 2
+                    y: timeLabel.y + (timeLabel.height - height) / 2
+                    width: 12
+                    height: 12
+                    radius: 6
+                    visible: row.canStop && (row.isStopPoint || stopMouseArea.containsMouse)
+                    color: row.isStopPoint ? "#dc2626" : "#fca5a5"
                 }
             }
 

@@ -15,6 +15,12 @@ Rectangle {
     property int previousIndex: -1
     // Marked by a right click (F-45): one mark, in memory only.
     property int markedIndex: -1
+    // The stop point (I-90): a cue after the current one, playback pauses at its start; one, in memory only.
+    property int stopIndex: -1
+    // The position of the previous position change: the stop point is reached by a step from it.
+    property real lastPosition: 0
+    // The row put at the top when the list opens next time instead of the current cue in the centre (I-90).
+    property int topIndex: -1
     // Chapter headings by the row they are shown above (I-89): {row: [{label, time}]}; the row count is the end
     // of the list, for chapters after the last cue start.
     readonly property var chapterRows: {
@@ -48,10 +54,40 @@ Rectangle {
     signal settingsRequested()
     // Close the list and continue playback.
     signal closeRequested()
+    // Playback has reached the stop point (I-90): pause and open the list.
+    signal stopPointReached()
 
     function reset() {
         previousIndex = -1
         markedIndex = -1
+        stopIndex = -1
+        topIndex = -1
+    }
+
+    // A click on the stop point column (I-90): a new stop point closes the list and continues playback, a click on
+    // the one that is set removes it.
+    function toggleStopPoint(index) {
+        if (stopIndex === index) {
+            stopIndex = -1
+        } else {
+            stopIndex = index
+            closeRequested()
+        }
+    }
+
+    // Every position change moves the playback towards the stop point, onto it or past it (I-90).
+    function checkStopPoint(position) {
+        // The open list means a pause, even before mpv reports it.
+        const playing = !mpv.paused && !mpv.seeking && !visible
+        const check = App.subtitles.checkStopPoint(stopIndex, lastPosition, position, playing)
+
+        if (check === SubtitleListModel.StopPointReached) {
+            topIndex = stopIndex
+            stopIndex = -1
+            stopPointReached()
+        } else if (check === SubtitleListModel.StopPointPassed) {
+            stopIndex = -1
+        }
     }
 
     function scrollBy(pixels) {
@@ -74,6 +110,16 @@ Rectangle {
         }
     }
 
+    // When the list opens: the current cue in the centre, or the stop point that paused the video at the top (I-90).
+    function scrollOnOpen() {
+        if (topIndex >= 0) {
+            listView.positionViewAtIndex(topIndex, ListView.Beginning)
+            topIndex = -1
+        } else {
+            scrollToCurrent()
+        }
+    }
+
     // A click on a chapter heading (I-89): seek to the chapter start and continue playback, as a cue time (F-46).
     function goToChapter(seconds) {
         mpv.seek(seconds)
@@ -84,20 +130,37 @@ Rectangle {
 
     onVisibleChanged: {
         if (visible) {
-            Qt.callLater(scrollToCurrent)
+            Qt.callLater(scrollOnOpen)
         } else {
             previousIndex = currentIndex
         }
     }
 
-    // Subtitles chosen while the list is open.
     Connections {
         target: App.subtitles
 
+        // Subtitles chosen while the list is open.
         function onCountChanged() {
             if (list.visible) {
                 Qt.callLater(list.scrollToCurrent)
             }
+        }
+
+        // The cues are new: the stop point is removed (I-90).
+        function onModelReset() {
+            list.stopIndex = -1
+        }
+    }
+
+    Connections {
+        target: list.mpv
+
+        function onPositionChanged() {
+            if (list.stopIndex >= 0) {
+                list.checkStopPoint(list.mpv.position)
+            }
+
+            list.lastPosition = list.mpv.position
         }
     }
 
@@ -126,6 +189,8 @@ Rectangle {
             isCurrent: row.index === list.currentIndex
             isPrevious: row.index === list.previousIndex && row.index !== list.currentIndex
             isMarked: row.index === list.markedIndex
+            canStop: row.index > list.currentIndex
+            isStopPoint: row.index === list.stopIndex
             chapters: list.chapterRows[row.index] || []
 
             onTimeClicked: {
@@ -134,6 +199,7 @@ Rectangle {
                 list.closeRequested()
             }
             onMarkToggled: list.markedIndex = list.markedIndex === row.index ? -1 : row.index
+            onStopPointClicked: list.toggleStopPoint(row.index)
             onChapterClicked: seconds => list.goToChapter(seconds)
         }
 

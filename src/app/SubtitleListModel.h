@@ -23,6 +23,14 @@ public:
         PauseFractionRole,
     };
 
+    // afvp::StopPointCheck for QML (I-90).
+    enum StopPointCheck {
+        StopPointAhead,
+        StopPointReached,
+        StopPointPassed,
+    };
+    Q_ENUM(StopPointCheck)
+
     using QAbstractListModel::QAbstractListModel;
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
@@ -37,6 +45,10 @@ public:
     Q_INVOKABLE int indexFrom(double seconds) const;
     Q_INVOKABLE double startSeconds(int index) const;
     Q_INVOKABLE QString text(int index) const;
+    // A change of the playback position against the stop point on the cue at index (I-90); playing: the video
+    // plays and no seek is in progress. A stop point on a missing cue is passed.
+    Q_INVOKABLE StopPointCheck checkStopPoint(int index, double previousSeconds, double currentSeconds,
+                                              bool playing) const;
 
 signals:
     void countChanged();

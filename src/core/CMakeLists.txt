@@ -10,6 +10,7 @@ qt_add_library(afvp_core STATIC
     Languages.cpp Languages.h
     MediaFiles.cpp MediaFiles.h
     Settings.cpp Settings.h
+    StopPoint.cpp StopPoint.h
     SubtitleCue.h
     SubtitleMerge.cpp SubtitleMerge.h
     SubtitleParser.cpp SubtitleParser.h

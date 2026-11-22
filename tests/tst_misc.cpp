@@ -1,5 +1,6 @@
 #include "AudioTracks.h"
 #include "KeyMapping.h"
+#include "StopPoint.h"
 #include "TimeFormat.h"
 
 #include <QTest>
@@ -15,6 +16,8 @@ private slots:
     void keyMapping();
     void audioTrackChoice();
     void audioTrackDescription();
+    void stopPoint_data();
+    void stopPoint();
 };
 
 void MiscTest::timeFormat_data() {
@@ -67,6 +70,34 @@ void MiscTest::audioTrackDescription() {
     QCOMPARE(describeAudioTrack({2, "eng", "Commentary", "ac3", 6, false}, "Track %1"),
              QStringLiteral("2. English — en · Commentary · AC3 5.1"));
     QCOMPARE(describeAudioTrack({3, "", "", "aac", 2, false}, "Track %1"), QStringLiteral("Track 3 · AAC 2.0"));
+}
+
+void MiscTest::stopPoint_data() {
+    QTest::addColumn<qint64>("previousMs");
+    QTest::addColumn<qint64>("currentMs");
+    QTest::addColumn<bool>("playing");
+    QTest::addColumn<StopPointCheck>("check");
+
+    // The stop point is at 10 s.
+    QTest::newRow("playing before") << qint64(9000) << qint64(9040) << true << StopPointCheck::Ahead;
+    QTest::newRow("playing to the start") << qint64(9980) << qint64(10000) << true << StopPointCheck::Reached;
+    QTest::newRow("playing past the start") << qint64(9980) << qint64(10020) << true << StopPointCheck::Reached;
+    QTest::newRow("longest playback step") << qint64(9500) << qint64(10500) << true << StopPointCheck::Reached;
+    QTest::newRow("jump over") << qint64(9400) << qint64(10500) << true << StopPointCheck::Passed;
+    QTest::newRow("seek over") << qint64(9980) << qint64(10020) << false << StopPointCheck::Passed;
+    QTest::newRow("seek to the start") << qint64(4000) << qint64(10000) << false << StopPointCheck::Passed;
+    QTest::newRow("seek back before") << qint64(12000) << qint64(5000) << false << StopPointCheck::Ahead;
+    QTest::newRow("jump back before") << qint64(12000) << qint64(5000) << true << StopPointCheck::Ahead;
+    QTest::newRow("already after") << qint64(10000) << qint64(10040) << true << StopPointCheck::Passed;
+}
+
+void MiscTest::stopPoint() {
+    QFETCH(qint64, previousMs);
+    QFETCH(qint64, currentMs);
+    QFETCH(bool, playing);
+    QFETCH(StopPointCheck, check);
+
+    QCOMPARE(checkStopPoint(10000, previousMs, currentMs, playing), check);
 }
 
 QTEST_GUILESS_MAIN(MiscTest)

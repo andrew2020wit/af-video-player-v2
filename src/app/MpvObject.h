@@ -18,6 +18,8 @@ class MpvObject : public QQuickFramebufferObject {
     Q_PROPERTY(bool hasFile READ hasFile NOTIFY hasFileChanged)
     Q_PROPERTY(bool paused READ paused WRITE setPaused NOTIFY pausedChanged)
     Q_PROPERTY(double position READ position NOTIFY positionChanged)
+    // From the start of a seek until playback restarts: position changes meanwhile are jumps, not playback (I-90).
+    Q_PROPERTY(bool seeking READ seeking NOTIFY seekingChanged)
     Q_PROPERTY(double duration READ duration NOTIFY durationChanged)
     Q_PROPERTY(bool eofReached READ eofReached NOTIFY eofReachedChanged)
     Q_PROPERTY(int volume READ volume WRITE setVolume NOTIFY volumeChanged)
@@ -39,6 +41,7 @@ public:
     bool paused() const;
     void setPaused(bool paused);
     double position() const;
+    bool seeking() const;
     double duration() const;
     bool eofReached() const;
     int volume() const;
@@ -72,6 +75,7 @@ signals:
     void hasFileChanged();
     void pausedChanged();
     void positionChanged();
+    void seekingChanged();
     void durationChanged();
     void eofReachedChanged();
     void volumeChanged();
@@ -89,6 +93,7 @@ private:
     void handlePropertyChange(const char *name, int format, void *data);
     void updateAudioTracks();
     void updateChapters(const mpv_node *node);
+    void setSeeking(bool seeking);
     void command(const QStringList &arguments);
     // Before mpv_initialize.
     void setOption(const char *name, const QString &value);
@@ -99,6 +104,7 @@ private:
     bool m_hasFile = false;
     bool m_paused = true;
     double m_position = 0;
+    bool m_seeking = false;
     double m_duration = 0;
     bool m_eofReached = false;
     int m_volume = 100;

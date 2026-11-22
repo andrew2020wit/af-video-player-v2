@@ -93,11 +93,12 @@ dictionary, translate, jump to a time.
 - **F-43. A list row** contains, from left to right:
   - the secondary subtitle text (dark green), see F-44;
   - the start time of the cue (grey); a click — F-46;
+  - a narrow column of the stop point (I-90);
   - the main cue text (large);
   - on hover — the translation button `G` (F-51).
 
-  The secondary and main texts share the width left by the time and the button as 40% and 60%: the original
-  gets more space. Their first lines are aligned on the baseline.
+  The secondary and main texts share the width left by the time, the stop point column and the button as 40% and
+  60%: the original gets more space. Their first lines are aligned on the baseline.
   When a secondary file is chosen, its column is kept for cues without a translation, so the columns are even
   across the list; when it is not chosen, the time and the main text take the whole width.
 - **F-44. Secondary subtitles are attached to the main ones.** They are not shown as separate rows: each secondary
@@ -400,7 +401,26 @@ as separate rows.
 | I-60 | On-screen messages (OSD): a short text in the corner of the video for ~1.5 s in response to actions without a visible result — volume, mute, audio track, subtitles on video, chapter, "next file" | P1 |
 | I-72 | **Chapters on the progress bar:** the chapters of the file (mpv `chapter-list`) are marked on the bar with vertical marks (except a chapter at 0); the time popup above the bar shows the title of the chapter under the cursor (untitled — "Chapter N"). `PgUp` / `PgDn` during playback — previous / next chapter (like `add chapter` in mpv: at the start of a chapter — to the previous one, otherwise — to the start of the current one), the new chapter is shown in the OSD; without chapters — the OSD "No chapters" | P2 |
 | I-89 | **Chapters in the subtitle list** (an addition to I-72 and F-42): each chapter of the file is shown as a heading "Chapter N: title" ("Chapter N" for an untitled one) above the first cue that starts at or after the chapter start; chapters after the start of the last cue — at the end of the list. The heading is centred, in the font size and colour of the main subtitles, outside the row highlight (F-45). A click on it seeks to the chapter start, starts playback and closes the list, as a click on a cue time (F-46) | P2 |
+| I-90 | **The stop point in the subtitle list** (an addition to F-42, F-43): playback continues to a chosen cue ahead and pauses at its start with the list open. Rules — below | P2 |
 | I-73 | **Frame preview** on hover over the progress bar (an addition to I-34): above the time under the cursor — a frame 192 px wide. The frame is the nearest keyframe not later than the time, decoded by FFmpeg (`libavcodec`, scaling — `libswscale`) in a separate Qt image loading thread; the file is opened separately from mpv. The time is rounded down in steps of 1/400 of the duration (at least 1 s); recent frames are cached (up to 32 MB). About 20 ms per frame of 1080p H.264 | P3 |
+
+**The stop point (I-90).** In a row of the subtitle list a narrow column between the cue time and the main text
+is reserved for the stop point (F-43).
+
+- The stop point can be set only on a cue after the current one (F-45), that is, starting later than the playback
+  position. On the current and earlier cues the column stays empty and does nothing.
+- On hover the column of such a cue shows the stop point icon, a pale red dot. A click on it sets the stop point:
+  the dot becomes solid red, the list closes and playback continues from where it was (without a seek).
+- When playback reaches the start of the cue, the video pauses and the list opens with this cue at the top
+  instead of the current cue in the centre. The stop point is then removed.
+- There is one stop point: a new one replaces the previous one. A click on the solid dot removes the stop point;
+  the list stays open.
+- A seek to the stop point or past it (for example a click on a later cue time, F-46) removes it without a pause;
+  a seek back keeps it.
+- The stop point is in memory only: it is not kept between sessions and is removed when another video is opened
+  or the subtitles are reloaded.
+- Playback "reaches" the stop point only by playing: a position change counts when the video plays, no seek is in
+  progress and the step is at most 1 s. The logic lives in the C++ core and is covered by tests.
 
 **The audio track menu (I-02).** The "Audio track (A)" submenu of the video context menu (a right click, 2.2) lists
 the audio tracks of the file; the current one is checked. There is no audio track button on the control panel. A
