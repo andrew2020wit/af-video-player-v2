@@ -36,6 +36,20 @@ if(WIN32)
         "${AFVP_DEPS_DIR}/ffmpeg/bin/swresample-*.dll")
     set(AFVP_RUNTIME_DLLS ${mpvDll} ${ffmpegDlls})
 else()
+    # Homebrew's mpv.pc requires libarchive, a keg-only formula: its .pc file stays in the formula's own prefix,
+    # out of pkg-config's search path, and without it pkg-config gives no compiler flags for mpv.
+    if(APPLE)
+        find_program(AFVP_BREW brew)
+        if(AFVP_BREW)
+            execute_process(COMMAND "${AFVP_BREW}" --prefix libarchive
+                OUTPUT_VARIABLE libarchivePrefix OUTPUT_STRIP_TRAILING_WHITESPACE
+                RESULT_VARIABLE brewResult ERROR_QUIET)
+            if(brewResult EQUAL 0 AND EXISTS "${libarchivePrefix}/lib/pkgconfig")
+                set(ENV{PKG_CONFIG_PATH} "${libarchivePrefix}/lib/pkgconfig:$ENV{PKG_CONFIG_PATH}")
+            endif()
+        endif()
+    endif()
+
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(AFVP_MPV REQUIRED IMPORTED_TARGET GLOBAL mpv)
     add_library(Mpv::Mpv ALIAS PkgConfig::AFVP_MPV)
