@@ -11,6 +11,8 @@ jobs:
   build:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
+    # A slow package mirror or a stuck step fails the job instead of running for hours.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -51,7 +53,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build pkg-config libmpv-dev libavformat-dev libavcodec-dev libavutil-dev libswscale-dev \
+          sudo apt-get install -y --no-install-recommends ninja-build pkg-config libmpv-dev libavformat-dev libavcodec-dev libavutil-dev libswscale-dev \
             libgl-dev libxkbcommon-dev libegl1
 
       - name: Install dependencies (macOS)
